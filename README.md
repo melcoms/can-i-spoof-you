@@ -2,7 +2,7 @@
 
 Type a domain and see the email a scammer could send in its name.
 
-**[spoof.melcomsmit.com](https://spoof.melcomsmit.com/)**
+**[spoof.melcom.dev](https://spoof.melcom.dev/)**
 
 It answers four questions:
 
