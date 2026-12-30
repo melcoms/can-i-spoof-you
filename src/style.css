@@ -151,13 +151,15 @@ section {
 #verdict {
   margin-top: 2rem;
   text-align: center;
+}
+[data-answer] {
   --stamp: var(--red);
 }
-#verdict[data-answer="probably"],
-#verdict[data-answer="probably-not"] {
+[data-answer="probably"],
+[data-answer="probably-not"] {
   --stamp: var(--amber);
 }
-#verdict[data-answer="no"] {
+[data-answer="no"] {
   --stamp: var(--green);
 }
 .question {
@@ -409,11 +411,110 @@ section {
   font: 0.92rem/1.5 var(--mono);
   overflow-wrap: anywhere;
 }
-.record button {
+.copy {
   padding: 0.45rem 0.9rem;
   border-radius: 0.6rem;
   background: var(--faint);
   font-size: 0.9rem;
+}
+
+/* The real test */
+.button {
+  display: inline-block;
+  padding: 0.85rem 1.5rem;
+  border-radius: 0.75rem;
+  background: var(--ink);
+  color: var(--sheet);
+  font-weight: 600;
+  text-decoration: none;
+}
+.small {
+  color: var(--soft);
+  font-size: 0.88rem;
+}
+#test-body {
+  margin: 1.5rem 0;
+}
+#test-body > .note {
+  margin-top: 1.75rem;
+}
+.address-lines {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.8rem 0 1.5rem;
+}
+.address-lines div {
+  display: grid;
+  grid-template-columns: 4.2rem 1fr auto;
+  gap: 0.6rem;
+  align-items: center;
+  padding: 0.6rem 0.8rem 0.6rem 1rem;
+  border-radius: 0.8rem;
+  background: var(--sheet);
+}
+.address-lines dt {
+  color: var(--soft);
+  font-size: 0.9rem;
+}
+.address-lines dd {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 0.92rem;
+  overflow-wrap: anywhere;
+}
+.waiting::before {
+  content: "";
+  display: inline-block;
+  width: 0.65rem;
+  height: 0.65rem;
+  margin-right: 0.6rem;
+  border-radius: 50%;
+  background: var(--blue);
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+  }
+}
+.test-verdict {
+  text-align: center;
+}
+.test-verdict .stamp {
+  margin: 0.75rem 0 1.25rem;
+  font-size: clamp(2.2rem, 10vw, 4rem);
+}
+.checks {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1.5rem 0;
+  padding: 0;
+  list-style: none;
+}
+.checks li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.3rem 1rem;
+  align-items: center;
+  padding: 1rem 1.2rem;
+  border-radius: 0.8rem;
+  background: var(--sheet);
+}
+.checks span,
+.checks p {
+  color: var(--soft);
+}
+.checks p {
+  grid-column: 1 / -1;
+}
+.mark {
+  color: var(--red);
+}
+[data-outcome="pass"] .mark {
+  color: var(--green);
+}
+[data-outcome="none"] .mark {
+  color: var(--amber);
 }
 
 footer {

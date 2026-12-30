@@ -2,6 +2,7 @@
 import "./style.css";
 import { ApiError, checkDomain } from "./api.ts";
 import { $ } from "./dom.ts";
+import { setUpEmailTest } from "./sections/email-test.ts";
 import { showEmail } from "./sections/email.ts";
 import { showFixes } from "./sections/fixes.ts";
 import { showSenders } from "./sections/senders.ts";
@@ -59,3 +60,4 @@ $("ask").addEventListener("submit", (event) => {
 });
 addEventListener("popstate", checkFromAddress);
 checkFromAddress();
+setUpEmailTest();

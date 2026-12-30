@@ -1,23 +1,15 @@
 // What to change, with records ready to copy.
 import type { Fix, Report } from "../../shared/report.ts";
+import { copyButton } from "../copy-button.ts";
 import { $, el } from "../dom.ts";
 
-const COPIED_MS = 1500;
-
-function recordBox({ host, type, value }: NonNullable<Fix["record"]>): HTMLElement {
-  const copy = el("button", "Copy");
-  copy.type = "button";
-  copy.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(value);
-      copy.textContent = "Copied";
-    } catch {
-      copy.textContent = "Couldn't copy";
-    }
-    setTimeout(() => (copy.textContent = "Copy"), COPIED_MS);
-  });
-  return el("div.record", el("p", `${type} record for `, el("b", host)), el("code", value), copy);
-}
+const recordBox = ({ host, type, value }: NonNullable<Fix["record"]>): HTMLElement =>
+  el(
+    "div.record",
+    el("p", `${type} record for `, el("b", host)),
+    el("code", value),
+    copyButton(value),
+  );
 
 export function showFixes({ fixes, verdict }: Report): void {
   $("fixes-title").textContent =

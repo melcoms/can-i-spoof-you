@@ -8,7 +8,11 @@
     { "pattern": "spoof.melcomsmit.com", "custom_domain": true },
   ],
   "workers_dev": false,
+  // Test emails arrive here.
+  "addresses": ["test@melcom.dev"],
   "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "TESTS", "class_name": "TestSession" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["TestSession"] }],
   // Per visitor: 20 checks a minute. Looking for twins takes far more lookups, so fewer of those.
   "ratelimits": [
     { "name": "CHECK_LIMIT", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } },
