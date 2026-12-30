@@ -1,0 +1,13 @@
+{
+  "name": "can-i-spoof-you",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-12-01",
+  "routes": [{ "pattern": "spoof.melcomsmit.com", "custom_domain": true }],
+  "workers_dev": false,
+  "assets": { "directory": "./dist", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
+  // Per visitor: 20 checks a minute. Looking for twins takes far more lookups, so fewer of those.
+  "ratelimits": [
+    { "name": "CHECK_LIMIT", "namespace_id": "2001", "simple": { "limit": 20, "period": 60 } },
+    { "name": "TWIN_LIMIT", "namespace_id": "2002", "simple": { "limit": 6, "period": 60 } }
+  ]
+}
