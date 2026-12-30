@@ -8,7 +8,11 @@ function marked(fake: string, real: string): HTMLElement {
   let start = 0;
   while (start < fake.length && fake[start] === real[start]) start++;
   let end = 0;
-  while (end < Math.min(fake.length, real.length) - start && fake.at(-1 - end) === real.at(-1 - end)) end++;
+  while (
+    end < Math.min(fake.length, real.length) - start &&
+    fake.at(-1 - end) === real.at(-1 - end)
+  )
+    end++;
   const stop = fake.length - end;
   // A missing letter leaves nothing to mark, so the one before the gap is marked instead.
   if (start === stop && start > 0) start--;
@@ -16,8 +20,17 @@ function marked(fake: string, real: string): HTMLElement {
 }
 
 function card(twin: Twin, real: string): HTMLLIElement {
-  const status = twin.sameOwner ? "Probably yours" : twin.receivesEmail ? "Can receive replies" : "Registered";
-  const item = el("li", marked(twin.domain, real), el("span", twin.trick), el("span.status", status));
+  const status = twin.sameOwner
+    ? "Probably yours"
+    : twin.receivesEmail
+      ? "Can receive replies"
+      : "Registered";
+  const item = el(
+    "li",
+    marked(twin.domain, real),
+    el("span", twin.trick),
+    el("span.status", status),
+  );
   if (twin.receivesEmail && !twin.sameOwner) item.classList.add("danger");
   return item;
 }
@@ -32,7 +45,8 @@ export async function showTwins(real: string, signal: AbortSignal): Promise<void
   try {
     for await (const message of findTwins(real, signal)) {
       if (message.type === "start") total = message.total;
-      if (message.type === "progress") progress.textContent = `Checked ${message.checked} of ${total} lookalikes. ${found.length} are registered.`;
+      if (message.type === "progress")
+        progress.textContent = `Checked ${message.checked} of ${total} lookalikes. ${found.length} are registered.`;
       if (message.type === "twin") {
         found.push(message.twin);
         const item = card(message.twin, real);
@@ -48,6 +62,9 @@ export async function showTwins(real: string, signal: AbortSignal): Promise<void
         : `${plural(found.length, "lookalike is", "lookalikes are")} registered, out of ${total} checked. ${ready} can receive replies. Many will be harmless, but your settings can't stop email from any of them.`;
   } catch (error) {
     if (signal.aborted) return;
-    progress.textContent = error instanceof ApiError ? error.message : "The search stopped early. Check the domain again to restart it.";
+    progress.textContent =
+      error instanceof ApiError
+        ? error.message
+        : "The search stopped early. Check the domain again to restart it.";
   }
 }

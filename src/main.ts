@@ -34,7 +34,10 @@ async function check(asked: string): Promise<void> {
     void showTwins(report.domain, signal);
   } catch (error) {
     if (signal.aborted) return;
-    message.textContent = error instanceof ApiError ? error.message : "Couldn't reach the server. Check your connection.";
+    message.textContent =
+      error instanceof ApiError
+        ? error.message
+        : "Couldn't reach the server. Check your connection.";
   } finally {
     if (!signal.aborted) button.disabled = false;
   }

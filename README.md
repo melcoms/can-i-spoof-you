@@ -20,14 +20,14 @@ The address people see in an email is easy to fake. Two records work together to
 - **SPF** lists who may send. By itself it isn't enough, because it only checks a hidden address, which a forger can set to a domain of their own.
 - **DMARC** ties that list to the address people see, and says what to do with email that fails: nothing, spam, or turn it away.
 
-| What the domain says | Answer |
-|---|---|
-| Turn all forgeries away | **No** |
-| Send forgeries to spam | **Probably not** |
-| Only watch, or cover only some forgeries | **Probably** |
-| Lists its senders, but has no DMARC | **Probably** |
-| Nothing | **Yes** |
-| Lets anyone send, or trusts a domain that nobody owns | **Yes** |
+| What the domain says                                  | Answer           |
+| ----------------------------------------------------- | ---------------- |
+| Turn all forgeries away                               | **No**           |
+| Send forgeries to spam                                | **Probably not** |
+| Only watch, or cover only some forgeries              | **Probably**     |
+| Lists its senders, but has no DMARC                   | **Probably**     |
+| Nothing                                               | **Yes**          |
+| Lets anyone send, or trusts a domain that nobody owns | **Yes**          |
 
 "Probably" is there because without clear instructions, each email provider makes up its own mind.
 
@@ -43,14 +43,16 @@ Up to 240 lookalikes are made from the name: letters that look the same, swapped
 
 ## Where things are
 
-| Path | What's in it |
-|---|---|
-| `worker/spf.ts` | Follows the list of senders |
-| `worker/dmarc.ts` | Reads what to do with forgeries |
-| `worker/verdict.ts` | Decides the answer and what to fix |
-| `worker/twins.ts` | Makes and checks lookalikes |
-| `shared/report.ts` | What the Worker sends to the page |
-| `src/sections` | One file for each part of the page |
+| Path                   | What's in it                        |
+| ---------------------- | ----------------------------------- |
+| `worker/spf.ts`        | Follows the list of senders         |
+| `worker/dmarc.ts`      | Reads what to do with forgeries     |
+| `worker/verdict.ts`    | Decides the answer                  |
+| `worker/fixes.ts`      | Works out what to change            |
+| `worker/lookalikes.ts` | Makes lookalikes                    |
+| `worker/twins.ts`      | Finds out which ones are registered |
+| `shared/report.ts`     | What the Worker sends to the page   |
+| `src/sections`         | One file for each part of the page  |
 
 ## Run it
 
@@ -60,7 +62,7 @@ npm run build
 npx wrangler dev
 ```
 
-`npm run deploy` builds it and puts it on Cloudflare.
+`npm test` runs the tests, which use made-up DNS records and don't need a connection. `npm run deploy` tests it, builds it and puts it on Cloudflare.
 
 ## Credits
 

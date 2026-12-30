@@ -4,14 +4,20 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Can I spoof you?</title>
-    <meta name="description" content="Type a domain and see the email a scammer could send in its name, everyone who is allowed to send as it, and its registered lookalikes." />
+    <meta
+      name="description"
+      content="Type a domain and see the email a scammer could send in its name, everyone who is allowed to send as it, and its registered lookalikes."
+    />
     <meta name="theme-color" content="#f4eee1" />
     <link rel="canonical" href="https://spoof.melcomsmit.com/" />
     <link rel="icon" href="/icon.svg" type="image/svg+xml" />
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://spoof.melcomsmit.com/" />
     <meta property="og:title" content="Can I spoof you?" />
-    <meta property="og:description" content="Type a domain. See the email a scammer could send in its name." />
+    <meta
+      property="og:description"
+      content="Type a domain. See the email a scammer could send in its name."
+    />
   </head>
   <body>
     <main>
@@ -20,7 +26,17 @@
         <p class="lead">Type a domain. See the email a scammer could send in its name.</p>
         <form id="ask">
           <label for="domain" class="hidden">Domain</label>
-          <input id="domain" name="domain" type="text" inputmode="url" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="yourcompany.com" required />
+          <input
+            id="domain"
+            name="domain"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+            placeholder="yourcompany.com"
+            required
+          />
           <button id="go">Check</button>
         </form>
         <p id="message" role="status"></p>
@@ -48,7 +64,8 @@
 
       <footer>
         It only reads public DNS records, and never sends an email. Domains aren't stored.<br />
-        Made by <a href="https://melcomsmit.com/">Melcom Smit</a> · <a href="https://github.com/melcoms/can-i-spoof-you">Source on GitHub</a>
+        Made by <a href="https://melcomsmit.com/">Melcom Smit</a> ·
+        <a href="https://github.com/melcoms/can-i-spoof-you">Source on GitHub</a>
       </footer>
     </main>
     <script type="module" src="/src/main.ts"></script>

@@ -11,7 +11,9 @@ export function readDomain(input: string): string | null {
   let domain: string;
   try {
     // Also turns names in other scripts into the form that DNS uses.
-    domain = new URL(host.includes("://") ? host : `https://${host}`).hostname.replace(/^www\./, "").replace(/\.$/, "");
+    domain = new URL(host.includes("://") ? host : `https://${host}`).hostname
+      .replace(/^www\./, "")
+      .replace(/\.$/, "");
   } catch {
     return null;
   }

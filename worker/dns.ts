@@ -21,7 +21,10 @@ export interface Records {
 export async function lookUp(name: string, type: RecordType): Promise<Records> {
   const url = `${RESOLVER}?name=${encodeURIComponent(name)}&type=${type}`;
   const cf = { cacheEverything: true, cacheTtl: CACHE_SECONDS };
-  const response = await fetch(url, { headers: { Accept: "application/dns-json" }, cf } as RequestInit);
+  const response = await fetch(url, {
+    headers: { Accept: "application/dns-json" },
+    cf,
+  } as RequestInit);
   if (!response.ok) throw new Error(`Looking up ${type} for ${name}: HTTP ${response.status}`);
   const reply: Reply = await response.json();
   const values = (reply.Answer ?? []).filter((a) => a.type === TYPES[type]).map((a) => a.data);
@@ -31,7 +34,9 @@ export async function lookUp(name: string, type: RecordType): Promise<Records> {
 /** Text records, with the pieces that long ones are split into joined up again. */
 export async function lookUpText(name: string): Promise<Records> {
   const { exists, values } = await lookUp(name, "TXT");
-  const joined = values.map((v) => (v.startsWith('"') ? [...v.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join("") : v));
+  const joined = values.map((v) =>
+    v.startsWith('"') ? [...v.matchAll(/"((?:[^"\\]|\\.)*)"/g)].map((m) => m[1]).join("") : v,
+  );
   return { exists, values: joined };
 }
 

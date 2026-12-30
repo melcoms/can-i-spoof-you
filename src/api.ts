@@ -7,7 +7,9 @@ export class ApiError extends Error {}
 async function ask(path: string, domain: string, signal: AbortSignal): Promise<Response> {
   const response = await fetch(`/api/${path}?${new URLSearchParams({ domain })}`, { signal });
   if (response.ok) return response;
-  const { error } = await response.json().catch(() => ({ error: "Something went wrong. Try again." }));
+  const { error } = await response
+    .json()
+    .catch(() => ({ error: "Something went wrong. Try again." }));
   throw new ApiError(error);
 }
 

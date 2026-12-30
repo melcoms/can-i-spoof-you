@@ -13,11 +13,21 @@ const PROBLEMS: Record<SenderProblem, string> = {
 const everyone = (sender: Sender): Sender[] => [sender, ...sender.senders.flatMap(everyone)];
 
 function branch(sender: Sender): HTMLLIElement {
-  const adds = sender.addresses > 0 ? plural(sender.addresses, "address", "addresses") : sender.hasIpv6 ? "IPv6 only" : "";
+  const adds =
+    sender.addresses > 0
+      ? plural(sender.addresses, "address", "addresses")
+      : sender.hasIpv6
+        ? "IPv6 only"
+        : "";
   const isNamed = sender.owner !== sender.domain;
   const item = el(
     "li",
-    el("div.sender", el("b", sender.owner), isNamed && el("span.address", sender.domain), el("span.adds", adds)),
+    el(
+      "div.sender",
+      el("b", sender.owner),
+      isNamed && el("span.address", sender.domain),
+      el("span.adds", adds),
+    ),
     sender.problem && el("p.problem", PROBLEMS[sender.problem]),
     sender.senders.length > 0 && el("ul", ...sender.senders.map(branch)),
   );
@@ -26,8 +36,10 @@ function branch(sender: Sender): HTMLLIElement {
 }
 
 function summary({ spf }: Report, others: number): string {
-  if (spf.problem === "several") return "There's more than one list, so email providers ignore them all.";
-  if (spf.problem === "too-many-lookups") return `Checking this list takes ${spf.lookups} lookups. Email providers give up after 10, so it may not count at all.`;
+  if (spf.problem === "several")
+    return "There's more than one list, so email providers ignore them all.";
+  if (spf.problem === "too-many-lookups")
+    return `Checking this list takes ${spf.lookups} lookups. Email providers give up after 10, so it may not count at all.`;
   if (others === 0) return "Nobody else. That's as short as a list can get.";
   return "Every one of these can send email that passes as you. If one of them is broken into, or lets its customers send as each other, so can someone else.";
 }
@@ -47,8 +59,16 @@ export function showSenders(report: Report): void {
   box.replaceChildren(
     el(
       "div.figures",
-      el("p", el("strong", number(others.size)), others.size === 1 ? "other company" : "other companies"),
-      el("p", el("strong", spf.allowsAnyone ? "All" : number(spf.addresses)), spf.allowsAnyone ? "addresses on the internet" : `addresses${hasIpv6 ? ", and IPv6" : ""}`),
+      el(
+        "p",
+        el("strong", number(others.size)),
+        others.size === 1 ? "other company" : "other companies",
+      ),
+      el(
+        "p",
+        el("strong", spf.allowsAnyone ? "All" : number(spf.addresses)),
+        spf.allowsAnyone ? "addresses on the internet" : `addresses${hasIpv6 ? ", and IPv6" : ""}`,
+      ),
     ),
     el("p.note", summary(report, others.size)),
     el("ul.tree", branch(spf.root)),

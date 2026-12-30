@@ -10,7 +10,8 @@ export function readRange(text: string, bits?: number): Range | null {
   const [address = "", size] = text.split("/");
   const parts = address.split(".").map(Number);
   const prefix = size === undefined ? (bits ?? ALL_BITS) : Number(size);
-  if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255)) return null;
+  if (parts.length !== 4 || parts.some((p) => !Number.isInteger(p) || p < 0 || p > 255))
+    return null;
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > ALL_BITS) return null;
   const count = 2 ** (ALL_BITS - prefix);
   const value = parts.reduce((sum, p) => sum * 256 + p, 0);

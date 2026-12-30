@@ -4,9 +4,10 @@ import type { Report, TwinMessage } from "../shared/report.ts";
 import { readDmarc } from "./dmarc.ts";
 import { lookUpMailServers, lookUpNameServers } from "./dns.ts";
 import { readDomain, registeredDomain } from "./domain.ts";
+import { suggestFixes } from "./fixes.ts";
 import { readSpf } from "./spf.ts";
 import { findTwins } from "./twins.ts";
-import { decide, suggestFixes } from "./verdict.ts";
+import { decide } from "./verdict.ts";
 import { visitorKey } from "./visitor.ts";
 
 interface RateLimit {
@@ -37,7 +38,11 @@ class Refusal extends Error {
 async function check(domain: string): Promise<Report> {
   const { exists } = await lookUpNameServers(registeredDomain(domain));
   if (!exists) throw new Refusal(404, `${domain} doesn't seem to exist.`);
-  const [mailServers, spf, dmarc] = await Promise.all([lookUpMailServers(domain), readSpf(domain), readDmarc(domain)]);
+  const [mailServers, spf, dmarc] = await Promise.all([
+    lookUpMailServers(domain),
+    readSpf(domain),
+    readDmarc(domain),
+  ]);
   const findings = { domain, receivesEmail: mailServers.length > 0, spf, dmarc };
   return { ...findings, verdict: decide(findings), fixes: suggestFixes(findings) };
 }
@@ -47,7 +52,8 @@ function streamTwins(domain: string): Response {
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
   const writer = writable.getWriter();
   const encoder = new TextEncoder();
-  const send = (message: TwinMessage) => writer.write(encoder.encode(`${JSON.stringify(message)}\n`));
+  const send = (message: TwinMessage) =>
+    writer.write(encoder.encode(`${JSON.stringify(message)}\n`));
   // If the visitor leaves, writing fails and the search ends.
   findTwins(domain, send).then(
     () => writer.close(),
@@ -58,13 +64,17 @@ function streamTwins(domain: string): Response {
 
 async function answer(request: Request, env: Env, url: URL): Promise<Response> {
   const isTwins = url.pathname === "/api/twins";
-  if (request.method !== "GET" || !(isTwins || url.pathname === "/api/check")) throw new Refusal(404, "Not found.");
+  if (request.method !== "GET" || !(isTwins || url.pathname === "/api/check"))
+    throw new Refusal(404, "Not found.");
 
-  const { success } = await (isTwins ? env.TWIN_LIMIT : env.CHECK_LIMIT).limit({ key: visitorKey(request) });
+  const { success } = await (isTwins ? env.TWIN_LIMIT : env.CHECK_LIMIT).limit({
+    key: visitorKey(request),
+  });
   if (!success) throw new Refusal(429, "That's a lot of checks in a row. Try again in a minute.");
 
   const domain = readDomain(url.searchParams.get("domain") ?? "");
-  if (!domain) throw new Refusal(400, "That doesn't look like a domain. Try something like example.com.");
+  if (!domain)
+    throw new Refusal(400, "That doesn't look like a domain. Try something like example.com.");
   return isTwins ? streamTwins(domain) : Response.json(await check(domain));
 }
 
@@ -79,7 +89,9 @@ export default {
     } catch (error) {
       const known = error instanceof Refusal;
       if (!known) console.error(error);
-      const message = known ? error.message : "Something went wrong while looking that up. Try again.";
+      const message = known
+        ? error.message
+        : "Something went wrong while looking that up. Try again.";
       response = Response.json({ error: message }, { status: known ? error.status : 502 });
     }
     for (const [name, value] of Object.entries(HEADERS)) response.headers.set(name, value);

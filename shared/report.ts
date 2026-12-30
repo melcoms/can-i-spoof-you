@@ -92,4 +92,7 @@ export interface Twin {
 }
 
 /** Lines of the twin search, sent one by one as they're found. */
-export type TwinMessage = { type: "start"; total: number } | { type: "twin"; twin: Twin } | { type: "progress"; checked: number };
+export type TwinMessage =
+  | { type: "start"; total: number }
+  | { type: "twin"; twin: Twin }
+  | { type: "progress"; checked: number };

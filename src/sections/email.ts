@@ -32,7 +32,10 @@ export function showEmail({ domain, verdict }: Report): void {
     ),
     el("h3", "Quick favor before my flight"),
     el("p", "Hi,"),
-    el("p", "I'm about to board, and there's a payment that has to go out today. Can you take care of it right away? I'll explain when I land."),
+    el(
+      "p",
+      "I'm about to board, and there's a payment that has to go out today. Can you take care of it right away? I'll explain when I land.",
+    ),
     el("p", "Thanks!"),
     el("p.never-sent", "An example. This was never sent."),
   );

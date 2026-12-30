@@ -4,12 +4,17 @@ import { lookUpText } from "./dns.ts";
 import { withParents } from "./domain.ts";
 
 const POLICIES: readonly string[] = ["none", "quarantine", "reject"] satisfies Policy[];
-const readPolicy = (text?: string): Policy | undefined => (text && POLICIES.includes(text) ? (text as Policy) : undefined);
+const readPolicy = (text?: string): Policy | undefined =>
+  text && POLICIES.includes(text) ? (text as Policy) : undefined;
 
 /** Turns "v=DMARC1; p=reject; pct=50" into its named parts. */
 function readTags(record: string): Map<string, string> {
   const pairs = record.split(";").map((part) => part.split("=").map((s) => s.trim()));
-  return new Map(pairs.filter(([name]) => name).map(([name, ...value]) => [name!.toLowerCase(), value.join("=")]));
+  return new Map(
+    pairs
+      .filter(([name]) => name)
+      .map(([name, ...value]) => [name!.toLowerCase(), value.join("=")]),
+  );
 }
 
 export async function readDmarc(domain: string): Promise<Dmarc> {
