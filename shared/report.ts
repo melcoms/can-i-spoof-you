@@ -43,6 +43,8 @@ export interface Spf {
   addresses: number;
   /** Lets the whole internet send. */
   allowsAnyone: boolean;
+  /** The entry that does so, unless it takes several together. */
+  openEntry?: string;
   /** DNS lookups a receiving server needs. Over 10, it gives up. */
   lookups: number;
   /** Domains on the list that nobody owns. */

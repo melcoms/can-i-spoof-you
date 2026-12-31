@@ -3,7 +3,7 @@
 // A record lists addresses, and can include other domains' records, which include others in turn.
 // Receiving servers give up after 10 lookups. This carries on, to show the whole tree.
 import type { Sender, Spf } from "../shared/report.ts";
-import { countAddresses, readRange, type Range } from "./addresses.ts";
+import { countAddresses, coverEveryone, readRange, type Range } from "./addresses.ts";
 import { companyBehind } from "./companies.ts";
 import { lookUp, lookUpMailServers, lookUpNameServers, lookUpText } from "./dns.ts";
 import { registeredDomain } from "./domain.ts";
@@ -17,6 +17,8 @@ const isSpf = (text: string) => /^v=spf1(\s|$)/i.test(text);
 
 /** One entry in a record, such as "include:example.com" or "~all". */
 interface Term {
+  /** The way it's written in the record. */
+  text: string;
   /** Whether an email that matches is let through. Others are only matched to be refused. */
   passes: boolean;
   /** "ip4", "include", "all" and so on. */
@@ -30,14 +32,22 @@ function readTerm(text: string): Term {
   const sign = /^[+?~-]/.exec(text)?.[0] ?? "+";
   const [, kind = "", rest = ""] =
     /^([a-z0-9]+)[:=]?(.*)$/i.exec(text.replace(/^[+?~-]/, "")) ?? [];
-  const term = { passes: sign === "+", kind: kind.toLowerCase() };
+  const term = { text, passes: sign === "+", kind: kind.toLowerCase() };
   // Addresses keep their network size. It's part of the range.
   if (/^ip[46]$/.test(term.kind)) return { ...term, value: rest };
   const [value = "", bits] = rest.split("/");
   return { ...term, value: value.toLowerCase(), networkBits: bits ? Number(bits) : undefined };
 }
 
-const readTerms = (record: string): Term[] => record.trim().split(/\s+/).slice(1).map(readTerm);
+/** The entries that count. Receiving servers stop at "all", and then ignore "redirect" as well. */
+function readTerms(record: string): Term[] {
+  const terms = record.trim().split(/\s+/).slice(1).map(readTerm);
+  const end = terms.findIndex(({ kind }) => kind === "all");
+  return end < 0 ? terms : terms.slice(0, end + 1).filter(({ kind }) => kind !== "redirect");
+}
+
+/** Every IPv6 address there is, such as "::/0". */
+const isAllOfIpv6 = (value: string) => /\/0+$/.test(value);
 
 const ownerOf = (domain: string): string => {
   const registered = registeredDomain(domain);
@@ -50,7 +60,8 @@ const rangesOf = (addresses: string[], networkBits?: number): Range[] =>
 /** Follows records from one domain to the next, and adds up what it finds on the way. */
 class Trail {
   lookups = 0;
-  allowsAnyone = false;
+  /** The first entry that lets everyone in by itself. */
+  openEntry?: string;
   readonly ranges: Range[] = [];
   readonly unowned: string[] = [];
 
@@ -71,13 +82,14 @@ class Trail {
       if (this.lookups >= LOOKUPS_FOLLOWED) break;
       switch (term.kind) {
         case "all":
-          this.allowsAnyone = true;
+          this.openEntry ??= term.text;
           break;
         case "ip4":
-          own.push(...rangesOf([term.value]));
+          own.push(...this.check(term, rangesOf([term.value])));
           break;
         case "ip6":
           sender.hasIpv6 = true;
+          if (isAllOfIpv6(term.value)) this.openEntry ??= term.text;
           break;
         case "include":
         case "redirect":
@@ -87,7 +99,7 @@ class Trail {
         case "a":
         case "mx":
           this.lookups++;
-          own.push(...(await addressesOf(term, domain)));
+          own.push(...this.check(term, await addressesOf(term, domain)));
           break;
         case "exists":
         case "ptr":
@@ -98,6 +110,12 @@ class Trail {
     sender.addresses = countAddresses(own);
     this.ranges.push(...own);
     return sender;
+  }
+
+  /** Passes on an entry's ranges, and remembers the entry if they leave out nobody. */
+  private check(term: Term, ranges: Range[]): Range[] {
+    if (coverEveryone(ranges)) this.openEntry ??= term.text;
+    return ranges;
   }
 
   /** A name can be gone while its domain still has an owner. If it doesn't, anyone can register it. */
@@ -144,12 +162,13 @@ export async function readSpf(domain: string): Promise<Spf> {
 
   const trail = new Trail();
   const root = await trail.follow(domain);
-  const { lookups, allowsAnyone, unowned } = trail;
+  const { lookups, openEntry, unowned } = trail;
   return {
     record,
     root,
     addresses: countAddresses(trail.ranges),
-    allowsAnyone,
+    allowsAnyone: openEntry !== undefined || coverEveryone(trail.ranges),
+    openEntry,
     lookups,
     unowned,
     problem: problemWith(records.length, lookups),

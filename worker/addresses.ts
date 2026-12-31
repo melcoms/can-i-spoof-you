@@ -19,6 +19,16 @@ export function readRange(text: string, bits?: number): Range | null {
   return [first, first + count];
 }
 
+/** Every address a computer on the internet can have. The rest is reserved. */
+const PUBLIC: Range = [2 ** 24, 224 * 2 ** 24];
+
+/** Whether the ranges leave out nobody, on their own or together. */
+export function coverEveryone(ranges: Range[]): boolean {
+  const [first, end] = PUBLIC;
+  const inside = ranges.map(([a, b]): Range => [Math.max(a, first), Math.min(b, end)]);
+  return countAddresses(inside.filter(([a, b]) => a < b)) === end - first;
+}
+
 /** How many different addresses the ranges cover together. */
 export function countAddresses(ranges: Range[]): number {
   let total = 0;

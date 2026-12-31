@@ -64,6 +64,65 @@ test("only +all lets anyone send", async () => {
   }
 });
 
+test("notices records that list every address", async () => {
+  for (const [entries, expected] of [
+    ["ip4:0.0.0.0/0", "ip4:0.0.0.0/0"],
+    ["ip6:::/0", "ip6:::/0"],
+    ["a/0", "a/0"],
+    ["include:open.test", "ip4:0.0.0.0/0"],
+  ] as const) {
+    useFakeDns({
+      "example.com": { TXT: [`"v=spf1 ${entries} -all"`], A: ["192.0.2.1"] },
+      "open.test": { TXT: ['"v=spf1 ip4:0.0.0.0/0 -all"'] },
+    });
+    const spf = await readSpf("example.com");
+    assert.equal(spf.allowsAnyone, true, entries);
+    assert.equal(spf.openEntry, expected, entries);
+  }
+});
+
+test("notices lists that cover every address together", async () => {
+  useFakeDns({ "example.com": { TXT: ['"v=spf1 ip4:0.0.0.0/1 ip4:128.0.0.0/1 -all"'] } });
+  const spf = await readSpf("example.com");
+  assert.equal(spf.allowsAnyone, true);
+  assert.equal(spf.openEntry, undefined);
+
+  useFakeDns({ "example.com": { TXT: ['"v=spf1 ip4:0.0.0.0/1 -all"'] } });
+  assert.equal((await readSpf("example.com")).allowsAnyone, false);
+});
+
+test("stops at all, like receiving servers do", async () => {
+  for (const all of ["-all", "~all", "?all"]) {
+    useFakeDns({
+      "example.com": {
+        TXT: [`"v=spf1 ip4:192.0.2.1 ${all} ip4:198.51.100.0/24 include:_spf.gone.test +all"`],
+      },
+    });
+    const spf = await readSpf("example.com");
+    assert.equal(spf.addresses, 1, all);
+    assert.equal(spf.lookups, 0, all);
+    assert.equal(spf.allowsAnyone, false, all);
+    assert.deepEqual(spf.unowned, [], all);
+  }
+});
+
+test("only follows redirect if there's no all", async () => {
+  const other = { "other.test": { TXT: ['"v=spf1 ip4:192.0.2.0/24 -all"'] } };
+  useFakeDns({ "example.com": { TXT: ['"v=spf1 redirect=other.test"'] }, ...other });
+  assert.equal((await readSpf("example.com")).addresses, 256);
+
+  useFakeDns({ "example.com": { TXT: ['"v=spf1 redirect=other.test -all"'] }, ...other });
+  assert.equal((await readSpf("example.com")).addresses, 0);
+});
+
+test("an included list's all only ends that list", async () => {
+  useFakeDns({
+    "example.com": { TXT: ['"v=spf1 include:mail.test ip4:198.51.100.7 -all"'] },
+    "mail.test": { TXT: ['"v=spf1 ip4:192.0.2.1 -all ip4:192.0.2.2"'] },
+  });
+  assert.equal((await readSpf("example.com")).addresses, 2);
+});
+
 test("flags records that email providers ignore", async () => {
   useFakeDns({ "example.com": { TXT: ['"v=spf1 -all"', '"v=spf1 mx -all"'] } });
   assert.equal((await readSpf("example.com")).problem, "several");

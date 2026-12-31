@@ -28,6 +28,11 @@ const cases: [name: string, records: { spf?: string; dmarc?: string }, answer: s
   ["half to spam", { spf: STRICT_SPF, dmarc: "v=DMARC1; p=quarantine; pct=50" }, "probably"],
   ["turned away", { spf: STRICT_SPF, dmarc: "v=DMARC1; p=reject" }, "no"],
   ["turned away, but anyone may send", { spf: "v=spf1 +all", dmarc: "v=DMARC1; p=reject" }, "yes"],
+  [
+    "turned away, but every address is listed",
+    { spf: "v=spf1 ip4:0.0.0.0/0 -all", dmarc: "v=DMARC1; p=reject" },
+    "yes",
+  ],
 ];
 for (const [name, records, answer] of cases) {
   test(`${name}: ${answer}`, async () => assert.equal(decide(await read(records)).answer, answer));
@@ -42,6 +47,13 @@ test("a subdomain follows the policy for subdomains", async () => {
 test("a fully protected domain has nothing to fix", async () => {
   const dmarc = "v=DMARC1; p=reject; rua=mailto:dmarc@example.com";
   assert.deepEqual(suggestFixes(await read({ spf: STRICT_SPF, dmarc })), []);
+});
+
+test("names the entry that lets anyone in", async () => {
+  const why = async (spf: string) => suggestFixes(await read({ spf }))[0]?.why ?? "";
+  assert.match(await why("v=spf1 +all"), /"\+all".*Change it to "-all"/);
+  assert.match(await why("v=spf1 ip4:0.0.0.0/0 -all"), /^"ip4:0\.0\.0\.0\/0" stands for/);
+  assert.match(await why("v=spf1 ip4:0.0.0.0/1 ip4:128.0.0.0/1 -all"), /^Together/);
 });
 
 test("a domain without email can shut the door at once", async () => {

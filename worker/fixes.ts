@@ -18,6 +18,13 @@ const shutTheDoor = (domain: string): Fix[] => [
   },
 ];
 
+function explainOpenness(entry?: string): string {
+  if (entry && /^\+?all$/i.test(entry))
+    return `The record contains "${entry}", which lets anyone through. Change it to "-all".`;
+  const cause = entry ? `"${entry}" stands for` : "Together, the ranges in the record cover";
+  return `${cause} every address there is. List only the ones that really send your email.`;
+}
+
 function fixSenders({ domain, spf }: Findings): Fix[] {
   const fixes: Fix[] = spf.unowned.map((unowned) => ({
     title: `Remove ${unowned}`,
@@ -26,7 +33,7 @@ function fixSenders({ domain, spf }: Findings): Fix[] {
   if (spf.allowsAnyone) {
     fixes.push({
       title: "Stop allowing the whole internet",
-      why: 'The record contains "+all", which lets anyone through. Change it to "-all".',
+      why: explainOpenness(spf.openEntry),
     });
   }
   if (spf.problem === "several") {
