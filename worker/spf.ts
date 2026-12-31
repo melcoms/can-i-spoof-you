@@ -13,6 +13,9 @@ const LOOKUPS_ALLOWED = 10;
 /** And this stops, in case a record is built to go on forever. */
 const LOOKUPS_FOLLOWED = 60;
 
+/** Entries that cost receiving servers a lookup, whether they let anyone through or not. */
+const NEED_LOOKUP = new Set(["include", "redirect", "a", "mx", "exists", "ptr"]);
+
 const isSpf = (text: string) => /^v=spf1(\s|$)/i.test(text);
 
 /** One entry in a record, such as "include:example.com" or "~all". */
@@ -78,8 +81,12 @@ class Trail {
 
     const own: Range[] = [];
     for (const term of readTerms(record)) {
-      if (!term.passes) continue;
       if (this.lookups >= LOOKUPS_FOLLOWED) break;
+      if (NEED_LOOKUP.has(term.kind)) this.lookups++;
+      if (!term.passes) {
+        if (term.kind === "include") await this.countLookups(term.value, [...path, domain]);
+        continue;
+      }
       switch (term.kind) {
         case "all":
           this.openEntry ??= term.text;
@@ -93,23 +100,28 @@ class Trail {
           break;
         case "include":
         case "redirect":
-          this.lookups++;
           sender.senders.push(await this.follow(term.value, [...path, domain]));
           break;
         case "a":
         case "mx":
-          this.lookups++;
           own.push(...this.check(term, await addressesOf(term, domain)));
           break;
         case "exists":
         case "ptr":
-          this.lookups++;
           sender.senders.push({ ...newSender(term.value || domain), problem: "varies" });
       }
     }
     sender.addresses = countAddresses(own);
     this.ranges.push(...own);
     return sender;
+  }
+
+  /** Counts what a record costs to check, when nobody on it is let through. */
+  private async countLookups(domain: string, path: string[]): Promise<void> {
+    const aside = new Trail();
+    aside.lookups = this.lookups;
+    await aside.follow(domain, path);
+    this.lookups = aside.lookups;
   }
 
   /** Passes on an entry's ranges, and remembers the entry if they leave out nobody. */

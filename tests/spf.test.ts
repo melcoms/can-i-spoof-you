@@ -123,6 +123,19 @@ test("an included list's all only ends that list", async () => {
   assert.equal((await readSpf("example.com")).addresses, 2);
 });
 
+test("counts lookups for entries that don't let anyone through", async () => {
+  useFakeDns({
+    "example.com": { TXT: ['"v=spf1 ?include:mail.test ~a:web.test -exists:list.test mx -all"'] },
+    "mail.test": { TXT: ['"v=spf1 include:gone.test ip4:0.0.0.0/0 -all"'] },
+  });
+  const spf = await readSpf("example.com");
+  assert.equal(spf.lookups, 5);
+  assert.equal(spf.addresses, 0);
+  assert.equal(spf.allowsAnyone, false);
+  assert.deepEqual(spf.unowned, []);
+  assert.deepEqual(spf.root?.senders, []);
+});
+
 test("flags records that email providers ignore", async () => {
   useFakeDns({ "example.com": { TXT: ['"v=spf1 -all"', '"v=spf1 mx -all"'] } });
   assert.equal((await readSpf("example.com")).problem, "several");
